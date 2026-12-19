@@ -15,21 +15,14 @@ class MainActivity : ComponentActivity() {
     private fun currentLocale(): java.util.Locale? {
         val lang = (application as BetterAIChatApp).container.settings.getLanguage()
         return when (lang) {
-            com.betteraichat.core.storage.AppLanguage.ZH -> java.util.Locale("zh")
             com.betteraichat.core.storage.AppLanguage.EN -> java.util.Locale("en")
-            else -> null
+            else -> java.util.Locale("en") // Default always English (No Chinese)
         }
     }
 
     override fun attachBaseContext(newBase: android.content.Context) {
-        val locale = runCatching { (newBase.applicationContext as BetterAIChatApp).container.settings.getLanguage() }
-            .getOrDefault(com.betteraichat.core.storage.AppLanguage.SYSTEM)
-        val loc = when (locale) {
-            com.betteraichat.core.storage.AppLanguage.ZH -> java.util.Locale("zh")
-            com.betteraichat.core.storage.AppLanguage.EN -> java.util.Locale("en")
-            else -> null
-        }
-        val base = if (loc != null && android.os.Build.VERSION.SDK_INT < 33) {
+        val loc = java.util.Locale("en")
+        val base = if (android.os.Build.VERSION.SDK_INT < 33) {
             val config = android.content.res.Configuration(newBase.resources.configuration)
             config.setLocale(loc)
             newBase.createConfigurationContext(config)
