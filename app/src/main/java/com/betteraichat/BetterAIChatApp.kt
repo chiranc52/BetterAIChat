@@ -134,8 +134,8 @@ class AppContainer(context: Application) {
         val entry = com.betteraichat.core.catalog.ModelCatalog.entryFor(p, settings.getModel(p))
         agentRepository.save(
             com.betteraichat.core.db.AgentEntity(
-                name = "默认 Agent",
-                description = "从旧版配置自动迁移",
+                name = "Default Agent",
+                description = "Auto-migrated from legacy settings",
                 provider = p.name,
                 baseUrl = settings.getBaseUrl(p),
                 apiKey = apiKey,
@@ -143,7 +143,7 @@ class AppContainer(context: Application) {
                 temperature = settings.getTemperature(p),
                 maxTokens = settings.getMaxTokens(p),
                 reasoning = settings.getReasoning(p),
-                systemPrompt = "",
+                systemPrompt = "Always understand and respond ONLY in everyday Tamil, Tanglish, or English.",
                 isDefault = true,
                 createdAt = System.currentTimeMillis(),
                 updatedAt = System.currentTimeMillis()
@@ -167,22 +167,22 @@ class AppContainer(context: Application) {
         override fun windowTitle(): String? = com.betteraichat.tools.BacAccessibilityService.instance?.windowTitle()
         override suspend fun typeText(text: String): String =
             com.betteraichat.tools.BacAccessibilityService.instance?.typeText(text)
-                ?: "ERROR:无障碍服务未连接"
+                ?: "ERROR: Accessibility service not connected"
         override suspend fun pressKey(key: String): String =
             com.betteraichat.tools.BacAccessibilityService.instance?.pressKey(key)
-                ?: "ERROR:无障碍服务未连接"
+                ?: "ERROR: Accessibility service not connected"
         override suspend fun tap(x: Int, y: Int): String =
             com.betteraichat.tools.BacAccessibilityService.instance?.tap(x, y)
-                ?: "ERROR:无障碍服务未连接"
+                ?: "ERROR: Accessibility service not connected"
         override suspend fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int): String =
             com.betteraichat.tools.BacAccessibilityService.instance?.swipe(x1, y1, x2, y2, durationMs)
-                ?: "ERROR:无障碍服务未连接"
+                ?: "ERROR: Accessibility service not connected"
         override suspend fun tapByText(text: String): String =
             com.betteraichat.tools.BacAccessibilityService.instance?.tapByText(text)
-                ?: "ERROR:无障碍服务未连接"
+                ?: "ERROR: Accessibility service not connected"
         override suspend fun findTextPositions(text: String): String =
             com.betteraichat.tools.BacAccessibilityService.instance?.findTextPositions(text)
-                ?: "ERROR:无障碍服务未连接"
+                ?: "ERROR: Accessibility service not connected"
     }
     private val toolContext = ToolContext(
         context.applicationContext,
@@ -194,7 +194,6 @@ class AppContainer(context: Application) {
 
     val shizukuManager = ShizukuManager()
     val actionExecutor = SkillActionExecutor(context.applicationContext)
-
 
     val automationScheduler = AutomationScheduler(context.applicationContext, db) { runner }
     private val automationBridge = object : com.betteraichat.skills.AutomationBridge {
@@ -212,30 +211,30 @@ class AppContainer(context: Application) {
             )
             val id = db.automationDao().insert(entity)
             automationScheduler.schedule(entity.copy(id = id))
-            "自动化「$name」已创建（id=$id）"
-        }.getOrElse { e -> "ERROR:创建失败：${e.message}" }
+            "Automation '$name' created (id=$id)"
+        }.getOrElse { e -> "ERROR: Creation failed: ${e.message}" }
 
         override suspend fun list(): String {
             val all = db.automationDao().observeAll().first()
-            if (all.isEmpty()) return "暂无自动化。可让 AI 创建，例如「每天 22:00 开启勿扰并静音」"
+            if (all.isEmpty()) return "No automations yet. Ask AI to create one, e.g., 'Turn on DND and mute at 22:00 every day'."
             val sb = StringBuilder()
             all.forEach { a ->
                 val trigger = when (a.triggerType) {
-                    "time" -> "每天 ${a.triggerValue}（${if (a.days == "all") "每天" else a.days}）"
-                    "battery" -> "电量${if (a.triggerValue.startsWith("low")) "低于" else "高于"} ${a.triggerValue.substringAfter(":")}%"
+                    "time" -> "Daily ${a.triggerValue} (${if (a.days == "all") "every day" else a.days})"
+                    "battery" -> "Battery ${if (a.triggerValue.startsWith("low")) "below" else "above"} ${a.triggerValue.substringAfter(":")}%"
                     else -> a.triggerType
                 }
-                sb.appendLine("${a.id}. ${a.name}［${if (a.enabled) "启用" else "停用"}］$trigger")
+                sb.appendLine("${a.id}. ${a.name} [${if (a.enabled) "Enabled" else "Disabled"}] $trigger")
             }
             return sb.toString().trim()
         }
 
         override suspend fun delete(id: Long): String {
             val found = db.automationDao().observeAll().first().firstOrNull { it.id == id }
-                ?: return "ERROR:未找到 id=$id 的自动化"
+                ?: return "ERROR: Automation with id=$id not found"
             db.automationDao().delete(id)
             automationScheduler.cancel(found)
-            return "已删除自动化「${found.name}」"
+            return "Deleted automation '${found.name}'"
         }
     }
 
@@ -257,15 +256,15 @@ class AppContainer(context: Application) {
         RunShellTool { shizukuManager.granted.value },
         SpeakTextTool(),
         ScheduleRepeatTool(),
-            CreateCalendarEventTool(),
-            GetAppUsageTool(),
-            UnitConvertTool(),
-            SearchContactsTool(),
-            ListFilesTool(),
-            ReadTextFileTool(),
-            UaTapTextTool(),
-            UaFindTextTool(),
-            UaSequenceTool(),
+        CreateCalendarEventTool(),
+        GetAppUsageTool(),
+        UnitConvertTool(),
+        SearchContactsTool(),
+        ListFilesTool(),
+        ReadTextFileTool(),
+        UaTapTextTool(),
+        UaFindTextTool(),
+        UaSequenceTool(),
         LoadSkillTool({ skillRepository.loadAll() }, { registry }, actionExecutor),
         GetTimeTool(),
         MediaControlTool(),
