@@ -40,3 +40,9 @@ jobs:
 
       - name: Assemble debug APKs (full + lite)
         run: ./gradlew :app:assembleFullDebug :app:assembleLiteDebug --stacktrace
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: BetterAIChat-APKs
+          path: app/build/outputs/apk/**/*.apk
