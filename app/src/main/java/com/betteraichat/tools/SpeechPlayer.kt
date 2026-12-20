@@ -15,7 +15,11 @@ class SpeechPlayer(context: Context) {
     private val ready = AtomicBoolean(false)
     private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status ->
         if (status == TextToSpeech.SUCCESS) {
-            tts.language = Locale.CHINESE
+            val tamilLocale = Locale("ta", "IN")
+            val result = tts.setLanguage(tamilLocale)
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts.language = Locale("en", "IN")
+            }
             ready.set(true)
         }
     }
