@@ -230,7 +230,7 @@ fun ChatScreen(conversationId: Long, onBack: () -> Unit) {
         ((totalPromptTokens * 100) / contextWindow).toInt().coerceIn(0, 100)
     } else 0
     val usageText = if (totalPromptTokens > 0) {
-        " · ${formatTokens(totalPromptTokens)}（$usagePercent%）"
+        " · ${formatTokens(totalPromptTokens)} ($usagePercent%)"
     } else ""
 
     var wasAtBottom by remember { mutableStateOf(true) }
@@ -430,7 +430,7 @@ fun ChatScreen(conversationId: Long, onBack: () -> Unit) {
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             DropdownMenuItem(
-                                text = { Text(stringResource(com.betteraichat.R.string.chat_select_agent) + "（${state.agentName.ifBlank { state.model }}）") },
+                                text = { Text(stringResource(com.betteraichat.R.string.chat_select_agent) + " (${state.agentName.ifBlank { state.model }})") },
                                 onClick = {
                                     menuOpen = false
                                     showAgentPicker = true
@@ -861,23 +861,23 @@ private fun WelcomePanel(
 ) {
     val examples = when (mode) {
         AppMode.CHAT -> listOf(
-            "你好，介绍一下你自己",
-            "用 markdown 写一份番茄工作法说明",
-            "给我讲个冷笑话"
+            "Hi, introduce yourself",
+            "Write a Pomodoro technique guide in markdown",
+            "Tell me a quick joke"
         )
         AppMode.PLAN -> listOf(
-            "分析一下这台设备的状况并给出优化建议",
-            "制定一个本周健身计划"
+            "Analyze this device's status and suggest optimizations",
+            "Create a weekly workout plan"
         )
         AppMode.BUILD -> listOf(
-            "打开计算器",
-            "把音量调到 30%",
-            "发送一条 5 分钟后提醒我喝水的通知"
+            "Open calculator",
+            "Set volume to 30%",
+            "Send a notification reminding me to drink water in 5 minutes"
         )
         AppMode.MAX -> listOf(
-            "搜索今天的热点新闻并总结",
-            "把亮度调到最高，然后截图给我看",
-            "查一下现在的天气，如果下雨就提醒我"
+            "Search today's top news and summarize",
+            "Set brightness to max and take a screenshot for me",
+            "Check the current weather and remind me if it's going to rain"
         )
     }
     Column(
@@ -964,12 +964,12 @@ private fun WelcomePanel(
 private data class PromptTemplate(val label: String, val prompt: String)
 
 private val PromptTemplates = listOf(
-    PromptTemplate("翻译", "请将以下内容翻译成英文（保持原意和语气）：\n\n"),
-    PromptTemplate("总结", "请用 3 句话总结以下内容的要点：\n\n"),
-    PromptTemplate("润色", "请润色以下文字，使其更通顺专业，保持原意：\n\n"),
-    PromptTemplate("写作", "请帮我写一篇关于以下主题的文章（300 字左右）：\n\n"),
-    PromptTemplate("代码解释", "请解释以下代码的功能和关键逻辑：\n\n"),
-    PromptTemplate("头脑风暴", "请针对以下主题给出 10 个创意想法：\n\n")
+    PromptTemplate("Translate", "Please translate the following text into English (keep original meaning and tone):\n\n"),
+    PromptTemplate("Summarize", "Please summarize the key points of the following text in 3 sentences:\n\n"),
+    PromptTemplate("Polish", "Please polish the following text to make it clearer and more professional while keeping the original meaning:\n\n"),
+    PromptTemplate("Write", "Please help me write a short article on the following topic (around 300 words):\n\n"),
+    PromptTemplate("Explain Code", "Please explain the functionality and key logic of the following code:\n\n"),
+    PromptTemplate("Brainstorm", "Please give me 10 creative ideas for the following topic:\n\n")
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -1099,7 +1099,7 @@ private fun InputBar(
         ) {
             Box {
                 IconButton(onClick = { attachMenu = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = "添加附件")
+                    Icon(Icons.Filled.Add, contentDescription = "Add attachment")
                 }
                 DropdownMenu(expanded = attachMenu, onDismissRequest = { attachMenu = false }) {
                     DropdownMenuItem(
@@ -1251,7 +1251,7 @@ private fun shareConversationInternal(context: android.content.Context, text: St
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, text)
     }
-    context.startActivity(Intent.createChooser(intent, "导出对话"))
+    context.startActivity(Intent.createChooser(intent, "Export conversation"))
 }
 
 private fun formatTokens(n: Long): String = when {
