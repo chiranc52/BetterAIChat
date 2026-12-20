@@ -12,8 +12,10 @@ import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.media.ToneGenerator
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
@@ -27,6 +29,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.nio.FloatBuffer
 import java.util.Collections
+import java.util.Locale
 
 class WakeWordService : Service() {
 
@@ -44,12 +47,14 @@ class WakeWordService : Service() {
     private var isListening = false
     private val sampleRate = 16000
     private val chunkSize = 1280 // 80ms at 16kHz
-    private val wakeThreshold = 0.5f
+    private val wakeThreshold = 0.4f // కొంచెం சென்சிட்டிவா வச்சிருக்கேன்
 
     // Buffers for openWakeWord pipeline
     private val melBuffer = mutableListOf<FloatArray>()
     private val embeddingBuffer = mutableListOf<FloatArray>()
     private var lastTriggerTime = 0L
+    private var lastNotifyTime = 0L
+    private var maxScoreSinceNotify = 0f
 
     override fun onCreate() {
         super.onCreate()
@@ -78,7 +83,7 @@ class WakeWordService : Service() {
         }
     }
 
-    private fun startForegroundServiceNotification() {
+    private fun buildNotification(text: String): Notification {
         val intent = Intent(this, MainActivity::class.java)
         val pendingIntent = PendingIntent.getActivity(
             this,
@@ -87,14 +92,18 @@ class WakeWordService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val notification: Notification = NotificationCompat.Builder(this, channelId)
+        return NotificationCompat.Builder(this, channelId)
             .setContentTitle("Jarvis Active")
-            .setContentText("Listening for 'Hey Jarvis'...")
+            .setContentText(text)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
             .build()
+    }
 
+    private fun startForegroundServiceNotification() {
+        val notification = buildNotification("Listening for 'Hey Jarvis'...")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                 notificationId,
@@ -104,6 +113,11 @@ class WakeWordService : Service() {
         } else {
             startForeground(notificationId, notification)
         }
+    }
+
+    private fun updateNotification(text: String) {
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.notify(notificationId, buildNotification(text))
     }
 
     private fun loadModelBytes(assetName: String): ByteArray {
@@ -121,9 +135,11 @@ class WakeWordService : Service() {
                 wakeWordSession = ortEnv?.createSession(loadModelBytes("hey_jarvis_v0.1.onnx"), options)
 
                 Log.d(tag, "All 3 ONNX models loaded successfully!")
+                updateNotification("Models Ready! Say 'Hey Jarvis'")
                 startAudioLoop()
             } catch (e: Exception) {
                 Log.e(tag, "Failed to initialize ONNX models", e)
+                updateNotification("Model Error: ${e.message}")
             }
         }
     }
@@ -147,6 +163,7 @@ class WakeWordService : Service() {
 
         if (audioRecord?.state != AudioRecord.STATE_INITIALIZED) {
             Log.e(tag, "AudioRecord initialization failed")
+            updateNotification("Mic Init Failed!")
             return
         }
 
@@ -160,7 +177,7 @@ class WakeWordService : Service() {
             val read = audioRecord?.read(audioBuffer, 0, chunkSize) ?: 0
             if (read == chunkSize) {
                 for (i in 0 until chunkSize) {
-                    floatBuffer[i] = audioBuffer[i].toFloat()
+                    floatBuffer[i] = audioBuffer[i].toFloat() / 32768.0f
                 }
                 processAudioChunk(floatBuffer)
             }
@@ -238,11 +255,20 @@ class WakeWordService : Service() {
                     wwTensor.close()
                     wwResult.close()
 
+                    if (wwScore > maxScoreSinceNotify) maxScoreSinceNotify = wwScore
+                    val now = System.currentTimeMillis()
+                    if (now - lastNotifyTime > 1000L) {
+                        lastNotifyTime = now
+                        val formatted = String.format(Locale.US, "%.3f", maxScoreSinceNotify)
+                        updateNotification("Listening... (Peak Score: $formatted)")
+                        maxScoreSinceNotify = 0f
+                    }
+
                     if (wwScore > wakeThreshold) {
-                        val now = System.currentTimeMillis()
                         if (now - lastTriggerTime > 2500L) {
                             lastTriggerTime = now
                             Log.d(tag, "WAKE WORD DETECTED! Score: $wwScore")
+                            updateNotification("WAKE WORD DETECTED! (${String.format(Locale.US, "%.2f", wwScore)})")
                             onWakeWordDetected()
                         }
                     }
@@ -250,10 +276,17 @@ class WakeWordService : Service() {
             }
         } catch (e: Exception) {
             Log.e(tag, "Inference error", e)
+            updateNotification("Inference Error: ${e.message}")
         }
     }
 
     private fun onWakeWordDetected() {
+        // சின்ன பீப் சவுண்ட் (வாய்ஸ் கேட்டுருச்சுன்னு தெரிய)
+        runCatching {
+            val toneGen = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 100)
+            toneGen.startTone(ToneGenerator.TONE_PROP_BEEP, 200)
+        }
+
         val launchIntent = Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             putExtra("WAKE_WORD_TRIGGERED", true)
