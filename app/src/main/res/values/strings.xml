@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BetterAIChat</string>
+    <string name="app_name">Jarvis</string>
     <string name="accessibility_service_description">Allows the AI to type text, tap, swipe, and perform system key actions on screen via the accessibility service (used for task execution in Build/Max modes).</string>
     <string name="settings_provider">Providers &amp; Models</string>
     <string name="settings_provider_sub">API Key · Base URL · Model · Connection test</string>
