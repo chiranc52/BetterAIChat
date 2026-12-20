@@ -58,9 +58,6 @@ import androidx.compose.ui.unit.sp
 import com.betteraichat.core.model.ChatRole
 import com.betteraichat.core.model.ToolCall
 import com.betteraichat.core.model.ToolCallStatus
-import com.mikepenz.markdown.compose.components.markdownComponents
-import com.mikepenz.markdown.m3.Markdown
-import com.mikepenz.markdown.m3.markdownTypography
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -170,102 +167,19 @@ fun MessageItem(
                             if (msg.streaming && msg.content.isEmpty()) {
                                 ThinkingDots()
                             } else {
-                                val blinkAlpha = if (msg.streaming) {
-                                    val transition = rememberInfiniteTransition(label = "cursor")
-                                    transition.animateFloat(
-                                        initialValue = 0.7f,
-                                        targetValue = 1f,
-                                        animationSpec = infiniteRepeatable(
-                                            tween(600),
-                                            RepeatMode.Reverse
-                                        ),
-                                        label = "cursorAlpha"
-                                    ).value
-                                } else 1f
-                                Box(modifier = Modifier.alpha(blinkAlpha)) {
-                                    Markdown(
-                                        com.betteraichat.core.chat.MarkdownNormalizer.normalize(
-                                            com.betteraichat.core.chat.MarkdownNormalizer.stripCodeBlocks(
-                                                msg.content
-                                            )
-                                        ),
-                                        modifier = Modifier.fillMaxWidth(),
-                                        typography = markdownTypography(
-                                            h1 = androidx.compose.ui.text.TextStyle(
-                                                fontSize = 18.sp,
-                                                lineHeight = 28.sp,
-                                                fontWeight = FontWeight.Bold
-                                            ),
-                                            h2 = androidx.compose.ui.text.TextStyle(
-                                                fontSize = 16.sp,
-                                                lineHeight = 26.sp,
-                                                fontWeight = FontWeight.Bold
-                                            ),
-                                            h3 = androidx.compose.ui.text.TextStyle(
-                                                fontSize = 15.sp,
-                                                lineHeight = 25.sp,
-                                                fontWeight = FontWeight.SemiBold
-                                            ),
-                                            h4 = androidx.compose.ui.text.TextStyle(
-                                                fontSize = 14.sp,
-                                                lineHeight = 24.sp,
-                                                fontWeight = FontWeight.SemiBold
-                                            ),
-                                            h5 = androidx.compose.ui.text.TextStyle(
-                                                fontSize = 13.sp,
-                                                lineHeight = 22.sp,
-                                                fontWeight = FontWeight.Medium
-                                            ),
-                                            h6 = androidx.compose.ui.text.TextStyle(
-                                                fontSize = 13.sp,
-                                                lineHeight = 22.sp,
-                                                fontWeight = FontWeight.Medium
-                                            ),
-                                            text = androidx.compose.ui.text.TextStyle(
-                                                fontSize = 14.sp,
-                                                lineHeight = 24.sp
-                                            ),
-                                            paragraph = androidx.compose.ui.text.TextStyle(
-                                                fontSize = 14.sp,
-                                                lineHeight = 24.sp
-                                            ),
-                                            bullet = androidx.compose.ui.text.TextStyle(
-                                                fontSize = 14.sp,
-                                                lineHeight = 24.sp
-                                            ),
-                                            ordered = androidx.compose.ui.text.TextStyle(
-                                                fontSize = 14.sp,
-                                                lineHeight = 24.sp
-                                            ),
-                                            list = androidx.compose.ui.text.TextStyle(
-                                                fontSize = 14.sp,
-                                                lineHeight = 24.sp
-                                            ),
-                                            quote = androidx.compose.ui.text.TextStyle(
-                                                fontSize = 13.sp,
-                                                lineHeight = 22.sp
-                                            ),
-                                            code = androidx.compose.ui.text.TextStyle(
-                                                fontSize = 12.sp,
-                                                lineHeight = 20.sp
-                                            ),
-                                            inlineCode = androidx.compose.ui.text.TextStyle(
-                                                fontSize = 13.sp,
-                                                lineHeight = 21.sp
-                                            )
-                                        ),
-                                        components = markdownComponents(
-                                            table = { model ->
-                                                MarkdownTable(model.content)
-                                            }
-                                        )
-                                    )
-                                }
+                                Text(
+                                    text = com.betteraichat.core.chat.MarkdownNormalizer.stripCodeBlocks(msg.content).trim(),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontSize = 14.sp,
+                                        lineHeight = 24.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
                             }
                         }
                     }
                 }
-                // AI ரிப்ளை முடிஞ்ச உடனே கீழேயே டைரக்டா Speak / Copy பட்டன் காட்டுற இடம்
                 if (!msg.streaming && msg.content.isNotBlank()) {
                     Row(
                         modifier = Modifier.padding(top = 4.dp),
