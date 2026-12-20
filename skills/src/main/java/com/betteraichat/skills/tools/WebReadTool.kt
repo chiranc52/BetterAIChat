@@ -12,19 +12,17 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jsoup.Jsoup
-import org.jsoup.nodes.Document
 
 class WebReadTool : DeviceTool {
 
     override val name = "web_read"
-    override val description = "抓取指定网页并提取正文。通常在 web_search 已自动附上正文（read_top≥1）时才需要；" +
-        "当 web_search 的正文不足、或需要读取搜索结果列表中靠后的页面时使用。" +
-        "url 必须是 web_search 返回的完整链接；需要读多篇时直接用 urls 数组（最多 3 个）一次读完，不要分多次调用。" +
-        "读取失败多为反爬或 JS 渲染：不要重试同一个 url，改用另一个来源（如换个域名）或让 web_search 换关键词。"
+    override val description = "Fetch a specific webpage and extract its main text content. Usually only needed when web_search's auto-extracted snippet (read_top >= 1) is insufficient or you need to read additional pages from search results. " +
+        "The url must be a complete link returned by web_search; to read multiple pages, pass a urls array (up to 3) in a single call. " +
+        "If reading fails due to anti-bot protection or JS rendering, do not retry the same URL—try a different source or re-run web_search with different keywords."
     override val readOnly = true
     override val parameters = schemaOf(
-        "url" to stringProp("要读取的网页完整 URL（http/https）"),
-        "max_chars" to intProp("返回正文的最大字符数，默认 3000，最大 6000")
+        "url" to stringProp("Full URL of the webpage to read (http/https)"),
+        "max_chars" to intProp("Maximum number of characters to return, default 3000, max 6000")
     )
 
     private val userAgent =
@@ -41,7 +39,7 @@ class WebReadTool : DeviceTool {
                 arguments["url"]?.jsonPrimitive?.content?.let { listOf(it) } ?: emptyList()
             ).map { it.trim() }.filter { com.betteraichat.skills.isPublicHttpUrl(it) }.distinct().take(3)
             if (urls.isEmpty()) {
-                return@withContext "缺少 url 参数：请提供 web_search 返回的完整链接（可传 urls 数组一次读多个）"
+                return@withContext "Missing url parameter: please provide a full URL returned by web_search (or pass a urls array to read multiple pages)."
             }
             if (urls.size > 1) {
                 return@withContext fetchMultiple(urls)
@@ -51,7 +49,7 @@ class WebReadTool : DeviceTool {
             try {
                 val doc = Jsoup.connect(url)
                     .userAgent(userAgent)
-                    .header("Accept-Language", "zh-CN,zh;q=0.9,en;q=0.8")
+                    .header("Accept-Language", "en-IN,ta;q=0.9,en;q=0.8")
                     .followRedirects(true)
                     .timeout(20_000)
                     .maxBodySize(2 * 1024 * 1024)
@@ -61,15 +59,15 @@ class WebReadTool : DeviceTool {
                 val raw = (main ?: doc.body())?.text()?.trim().orEmpty()
                 val text = raw.replace(Regex("\\s{2,}"), " ")
                 if (text.isEmpty()) {
-                    return@withContext "无法从该页面提取正文（JS 渲染或访问被拒绝）。建议：换一个来源网站重试，或让 web_search 换关键词重新搜索。"
+                    return@withContext "Could not extract main content from this page (JS rendering or access denied). Suggestion: try another source or re-run web_search with different keywords."
                 }
                 val title = doc.title().trim()
-                val excerpt = text.take(maxChars) + if (text.length > maxChars) "\n…（正文已截断，可调大 max_chars 或分页）" else ""
-                "页面标题：$title\n页面地址：$url\n正文：\n$excerpt"
+                val excerpt = text.take(maxChars) + if (text.length > maxChars) "\n...(content truncated; increase max_chars if needed)" else ""
+                "Page Title: $title\nPage URL: $url\nContent:\n$excerpt"
             } catch (e: java.net.SocketTimeoutException) {
-                "读取超时：该网站响应过慢。建议不要重试同一 url，改读其他来源（web_search 结果里的其他条目）。"
+                "Read timeout: the site took too long to respond. Do not retry the same URL; try another source from web_search."
             } catch (e: Exception) {
-                "读取失败：${e.message ?: "网络错误"}。建议换一个来源网站，或让 web_search 换关键词重新搜索。"
+                "Read failed: ${e.message ?: "Network error"}. Try a different source website or re-run web_search with different keywords."
             }
         }
 
@@ -80,15 +78,15 @@ class WebReadTool : DeviceTool {
                     try {
                         readPage(u, 1800)
                     } catch (e: Exception) {
-                        "（读取失败：${e.message ?: "网络错误"}）"
+                        "(Read failed: ${e.message ?: "Network error"})"
                     }
                 }
             }.map { it.await() }
             buildString {
-                appendLine("已读取 ${urls.size} 个页面：")
+                appendLine("Read ${urls.size} pages:")
                 urls.forEachIndexed { i, u ->
                     appendLine()
-                    appendLine("【页面 ${i + 1}】$u")
+                    appendLine("[Page ${i + 1}] $u")
                     append(pages.getOrNull(i).orEmpty())
                     appendLine()
                 }
@@ -98,7 +96,7 @@ class WebReadTool : DeviceTool {
     private fun readPage(url: String, maxChars: Int): String {
         val doc = Jsoup.connect(url)
             .userAgent(userAgent)
-            .header("Accept-Language", "zh-CN,zh;q=0.9,en;q=0.8")
+            .header("Accept-Language", "en-IN,ta;q=0.9,en;q=0.8")
             .followRedirects(true)
             .timeout(20_000)
             .maxBodySize(2 * 1024 * 1024)
@@ -107,7 +105,7 @@ class WebReadTool : DeviceTool {
         val main = doc.selectFirst("article, main, [role=main]")
         val raw = (main ?: doc.body())?.text()?.trim().orEmpty()
         val text = raw.replace(Regex("\\s{2,}"), " ")
-        if (text.isEmpty()) return "（无法提取正文：JS 渲染或访问被拒绝）"
+        if (text.isEmpty()) return "(Could not extract content: JS rendering or access denied)"
         return text.take(maxChars) + if (text.length > maxChars) "…" else ""
     }
 }
