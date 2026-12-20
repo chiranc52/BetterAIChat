@@ -47,7 +47,7 @@ class WakeWordService : Service() {
     private var isListening = false
     private val sampleRate = 16000
     private val chunkSize = 1280 // 80ms at 16kHz
-    private val wakeThreshold = 0.4f // కొంచెం சென்சிட்டிவா வச்சிருக்கேன்
+    private val wakeThreshold = 0.05f // sensitive threshold for testing
 
     // Buffers for openWakeWord pipeline
     private val melBuffer = mutableListOf<FloatArray>()
