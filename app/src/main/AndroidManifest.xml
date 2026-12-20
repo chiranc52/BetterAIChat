@@ -20,7 +20,6 @@
         tools:targetApi="33" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
-    <!-- Background-la "Hey Jarvis" ketka idhu romba mukkiyam (Android 14+) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
@@ -72,7 +71,6 @@
             </intent-filter>
         </activity>
 
-        <!-- openWakeWord ("Hey Jarvis") Foreground Service -->
         <service
             android:name=".tools.WakeWordService"
             android:exported="false"
@@ -86,7 +84,7 @@
         <service
             android:name=".tools.BacAccessibilityService"
             android:exported="false"
-            android:label="BetterAIChat 无障碍控制"
+            android:label="BetterAIChat Accessibility Control"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -99,7 +97,7 @@
         <service
             android:name=".tools.BacNotificationListener"
             android:exported="false"
-            android:label="BetterAIChat 通知读取"
+            android:label="BetterAIChat Notification Listener"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
