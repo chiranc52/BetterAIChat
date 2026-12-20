@@ -82,6 +82,12 @@
             android:foregroundServiceType="mediaProjection" />
 
         <service
+            android:name=".tools.ScreenAudioCaptureService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
+        <service
             android:name=".tools.BacAccessibilityService"
             android:exported="false"
             android:label="BetterAIChat Accessibility Control"
