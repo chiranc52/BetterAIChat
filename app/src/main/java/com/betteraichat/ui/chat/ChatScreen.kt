@@ -128,7 +128,11 @@ import kotlinx.serialization.json.Json
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChatScreen(conversationId: Long, onBack: () -> Unit) {
+fun ChatScreen(
+    conversationId: Long,
+    autoStartVoice: Boolean = false,
+    onBack: () -> Unit
+) {
     val container = rememberContainer()
     val vm: ChatViewModel = viewModel(
         key = "chat_$conversationId",
@@ -199,6 +203,14 @@ fun ChatScreen(conversationId: Long, onBack: () -> Unit) {
             } else {
                 recordPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
             }
+        }
+    }
+
+    // "Hey Jarvis" wake-word trigger ஆனதும் ஆட்டோமேட்டிக்கா மைக் ஆன் பண்ணும்
+    LaunchedEffect(autoStartVoice) {
+        if (autoStartVoice && !speechActive) {
+            delay(400)
+            toggleSpeech()
         }
     }
 
