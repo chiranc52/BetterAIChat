@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import java.util.Locale
 
 class SpeechInputHelper(context: Context) {
 
@@ -19,7 +18,7 @@ class SpeechInputHelper(context: Context) {
         onError: (String) -> Unit
     ) {
         if (isListening) {
-            onError("语音识别正在使用中，请稍候")
+            onError("வாய்ஸ் ரெகக்னிஷன் ஏற்கனவே ஓடிக்கிட்டு இருக்கு, கொஞ்சம் வெயிட் பண்ணுங்க")
             return
         }
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -28,7 +27,9 @@ class SpeechInputHelper(context: Context) {
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
             )
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.CHINESE.toString())
+            // தமிழ் (இந்தியா)க்கு மாத்தியாச்சு. ஒருவேளை இங்கிலீஷ் வேணும்னா "en-IN"னு மாத்திக்கலாம்.
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ta-IN")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ta-IN")
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
         recognizer.setRecognitionListener(object : RecognitionListener {
@@ -42,10 +43,10 @@ class SpeechInputHelper(context: Context) {
                 isListening = false
                 onError(
                     when (error) {
-                        SpeechRecognizer.ERROR_NO_MATCH -> "未听清，请重试"
-                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "缺少录音权限"
-                        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "网络错误"
-                        else -> "语音识别失败（$error）"
+                        SpeechRecognizer.ERROR_NO_MATCH -> "சரியா கேக்கல, மறுபடியும் சொல்லுங்க"
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "மைக் (Microphone) பர்மிஷன் இல்ல"
+                        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "நெட்வொர்க் எரர்"
+                        else -> "வாய்ஸ் ரெகக்னிஷன் ஃபெயில் ஆயிடுச்சு ($error)"
                     }
                 )
             }
@@ -71,7 +72,7 @@ class SpeechInputHelper(context: Context) {
             recognizer.startListening(intent)
             isListening = true
         } catch (e: Exception) {
-            onError("语音识别不可用：${e.message}")
+            onError("வாய்ஸ் ரெகக்னிஷன் ஒர்க் ஆகல: ${e.message}")
         }
     }
 
