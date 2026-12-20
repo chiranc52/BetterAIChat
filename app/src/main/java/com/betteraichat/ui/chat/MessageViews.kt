@@ -65,7 +65,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val TIME_FORMAT = SimpleDateFormat("HH:mm", Locale.getDefault())
+private val TIME_FORMAT = SimpleDateFormat("hh:mm a", Locale.getDefault())
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -139,23 +139,14 @@ fun MessageItem(
             AiAvatar()
             Spacer(Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        buildString {
-                            msg.model?.let { append(it) }
-                            msg.mode?.let { m ->
-                                if (isNotEmpty()) append(" · ")
-                                append(m.displayName)
-                            }
-                            if (isEmpty()) append("Jarvis")
-                            if (msg.createdAt > 0) {
-                                append(" · ")
-                                append(TIME_FORMAT.format(Date(msg.createdAt)))
-                            }
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                if (msg.createdAt > 0) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            TIME_FORMAT.format(Date(msg.createdAt)),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
                 if (msg.thinking.isNotBlank()) {
                     Spacer(Modifier.size(6.dp))
