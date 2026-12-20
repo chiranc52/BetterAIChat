@@ -13,6 +13,7 @@ class SpeechInputHelper(context: Context) {
     @Volatile private var isListening = false
 
     fun start(
+        languageTag: String = "ta-IN",
         onPartial: (String) -> Unit,
         onFinal: (String) -> Unit,
         onError: (String) -> Unit
@@ -27,9 +28,14 @@ class SpeechInputHelper(context: Context) {
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
             )
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            // தமிழ் (இந்தியா)க்கு மாத்தியாச்சு. ஒருவேளை இங்கிலீஷ் வேணும்னா "en-IN"னு மாத்திக்கலாம்.
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ta-IN")
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ta-IN")
+            // தமிழ் (இந்தியா) + இங்கிலீஷ் (இந்தியா) சப்போர்ட்
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, languageTag)
+            putExtra("android.speech.extra.EXTRA_ADDITIONAL_LANGUAGES", arrayOf("en-IN", "ta-IN"))
+            // பேச ஆரம்பிக்கவும், நிறுத்தவும் கொஞ்சம் அதிக டைம் (Timeout fix)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 2000L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
         recognizer.setRecognitionListener(object : RecognitionListener {
@@ -44,6 +50,8 @@ class SpeechInputHelper(context: Context) {
                 onError(
                     when (error) {
                         SpeechRecognizer.ERROR_NO_MATCH -> "சரியா கேக்கல, மறுபடியும் சொல்லுங்க"
+                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "எதுவும் கேக்கல, கொஞ்சம் சத்தமா சொல்லுங்க"
+                        SpeechRecognizer.ERROR_AUDIO -> "மைக் ஆடியோ பிஸியா இருக்கு (WakeWordService செக் பண்ணுங்க)"
                         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "மைக் (Microphone) பர்மிஷன் இல்ல"
                         SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "நெட்வொர்க் எரர்"
                         else -> "வாய்ஸ் ரெகக்னிஷன் ஃபெயில் ஆயிடுச்சு ($error)"
@@ -72,6 +80,7 @@ class SpeechInputHelper(context: Context) {
             recognizer.startListening(intent)
             isListening = true
         } catch (e: Exception) {
+            isListening = false
             onError("வாய்ஸ் ரெகக்னிஷன் ஒர்க் ஆகல: ${e.message}")
         }
     }
@@ -87,7 +96,8 @@ class SpeechInputHelper(context: Context) {
     }
 
     fun destroy() {
-        recognizer.destroy()
+        isListening = false
+        runCatching { recognizer.destroy() }
     }
 
     fun isActive(): Boolean = isListening
