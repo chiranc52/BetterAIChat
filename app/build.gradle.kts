@@ -34,9 +34,13 @@ android {
         }
     }
 
-
     buildFeatures {
         compose = true
+    }
+
+    // ONNX மாடல் ஃபைல்களை compress பண்ணாம இருக்க இது முக்கியம்
+    androidResources {
+        noCompress += "onnx"
     }
 
     flavorDimensions += "version"
@@ -82,6 +86,9 @@ dependencies {
 
     implementation(libs.markdown.renderer)
     "fullImplementation"(libs.mlkit.text.recognition.chinese)
+
+    // openWakeWord ("Hey Jarvis") ரன் பண்ண ONNX Runtime
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
