@@ -17,11 +17,11 @@ import com.betteraichat.ui.settings.SettingsScreen
 
 object Routes {
     const val CONVERSATIONS = "conversations"
-    const val CHAT = "chat/{id}"
+    const val CHAT = "chat/{id}?autoVoice={autoVoice}"
     const val SETTINGS = "settings"
     const val STARRED = "starred"
 
-    fun chat(id: Long) = "chat/$id"
+    fun chat(id: Long, autoVoice: Boolean = false) = "chat/$id?autoVoice=$autoVoice"
 }
 
 @Composable
@@ -33,8 +33,10 @@ fun AppNavHost() {
     }
     val shareTick by container.shareNavTick.collectAsStateWithLifecycle()
     LaunchedEffect(shareTick) {
-        if (shareTick > 0 && navController.currentDestination?.route != Routes.CHAT) {
-            navController.navigate(Routes.chat(-1L))
+        if (shareTick > 0) {
+            navController.navigate(Routes.chat(-1L, autoVoice = true)) {
+                launchSingleTop = true
+            }
         }
     }
     NavHost(
@@ -76,10 +78,18 @@ fun AppNavHost() {
         }
         composable(
             route = Routes.CHAT,
-            arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = -1L })
+            arguments = listOf(
+                navArgument("id") { type = NavType.LongType; defaultValue = -1L },
+                navArgument("autoVoice") { type = NavType.BoolType; defaultValue = false }
+            )
         ) { entry ->
             val id = entry.arguments?.getLong("id") ?: -1L
-            ChatScreen(conversationId = id, onBack = { navController.popBackStack() })
+            val autoVoice = entry.arguments?.getBoolean("autoVoice") ?: false
+            ChatScreen(
+                conversationId = id,
+                autoStartVoice = autoVoice,
+                onBack = { navController.popBackStack() }
+            )
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(onBack = { navController.popBackStack() })
