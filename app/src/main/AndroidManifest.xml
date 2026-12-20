@@ -37,7 +37,7 @@
 
     <application
         android:name=".BetterAIChatApp"
-        android:label="@string/Jarvis"
+        android:label="Jarvis"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Theme.BetterAIChat"
