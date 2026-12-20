@@ -10,10 +10,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,18 +23,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,8 +52,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,10 +66,6 @@ import java.util.Date
 import java.util.Locale
 
 private val TIME_FORMAT = SimpleDateFormat("HH:mm", Locale.getDefault())
-
-
-
-
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -140,218 +135,265 @@ fun MessageItem(
         return
     }
     Column(modifier = modifier.fillMaxWidth()) {
-    Row(modifier = Modifier.fillMaxWidth()) {
-        AiAvatar()
-        Spacer(Modifier.width(8.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    buildString {
-                        msg.model?.let { append(it) }
-                        msg.mode?.let { m ->
-                            if (isNotEmpty()) append(" · ")
-                            append(m.displayName)
-                        }
-                        if (isEmpty()) append("BetterAIChat")
-                        if (msg.createdAt > 0) {
-                            append(" · ")
-                            append(TIME_FORMAT.format(Date(msg.createdAt)))
-                        }
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (msg.thinking.isNotBlank()) {
-                Spacer(Modifier.size(6.dp))
-                ThinkingCard(msg.thinking)
-            }
-            Spacer(Modifier.size(4.dp))
-            if (msg.content.isNotEmpty() || msg.toolCalls.isEmpty()) {
-                Surface(
-                shape = RoundedCornerShape(topStart = 4.dp, topEnd = 16.dp, bottomEnd = 16.dp, bottomStart = 16.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                modifier = Modifier
-                    .widthIn(max = 480.dp)
-                    .combinedClickable(onClick = {}, onLongClick = onLongPress)
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    if (msg.streaming && msg.content.isEmpty()) {
-                        ThinkingDots()
-                    } else {
-                        val blinkAlpha = if (msg.streaming) {
-                            val transition = rememberInfiniteTransition(label = "cursor")
-                            transition.animateFloat(
-                                initialValue = 0.7f,
-                                targetValue = 1f,
-                                animationSpec = infiniteRepeatable(tween(600), RepeatMode.Reverse),
-                                label = "cursorAlpha"
-                            ).value
-                        } else 1f
-                        Box(modifier = Modifier.alpha(blinkAlpha)) {
-                            Markdown(
-                                com.betteraichat.core.chat.MarkdownNormalizer.normalize(
-                                com.betteraichat.core.chat.MarkdownNormalizer.stripCodeBlocks(msg.content)
-                            ),
-                                modifier = Modifier.fillMaxWidth(),
-                                typography = markdownTypography(
-                                    h1 = androidx.compose.ui.text.TextStyle(
-                                        fontSize = 18.sp,
-                                        lineHeight = 24.sp,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    h2 = androidx.compose.ui.text.TextStyle(
-                                        fontSize = 16.sp,
-                                        lineHeight = 22.sp,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    h3 = androidx.compose.ui.text.TextStyle(
-                                        fontSize = 15.sp,
-                                        lineHeight = 21.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    h4 = androidx.compose.ui.text.TextStyle(
-                                        fontSize = 14.sp,
-                                        lineHeight = 20.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    h5 = androidx.compose.ui.text.TextStyle(
-                                        fontSize = 13.sp,
-                                        lineHeight = 19.sp,
-                                        fontWeight = FontWeight.Medium
-                                    ),
-                                    h6 = androidx.compose.ui.text.TextStyle(
-                                        fontSize = 13.sp,
-                                        lineHeight = 19.sp,
-                                        fontWeight = FontWeight.Medium
-                                    ),
-                                    text = androidx.compose.ui.text.TextStyle(
-                                        fontSize = 14.sp,
-                                        lineHeight = 20.sp
-                                    ),
-                                    paragraph = androidx.compose.ui.text.TextStyle(
-                                        fontSize = 14.sp,
-                                        lineHeight = 20.sp
-                                    ),
-                                    bullet = androidx.compose.ui.text.TextStyle(
-                                        fontSize = 14.sp,
-                                        lineHeight = 20.sp
-                                    ),
-                                    ordered = androidx.compose.ui.text.TextStyle(
-                                        fontSize = 14.sp,
-                                        lineHeight = 20.sp
-                                    ),
-                                    list = androidx.compose.ui.text.TextStyle(
-                                        fontSize = 14.sp,
-                                        lineHeight = 20.sp
-                                    ),
-                                    quote = androidx.compose.ui.text.TextStyle(
-                                        fontSize = 13.sp,
-                                        lineHeight = 19.sp
-                                    ),
-                                    code = androidx.compose.ui.text.TextStyle(
-                                        fontSize = 12.sp,
-                                        lineHeight = 18.sp
-                                    ),
-                                    inlineCode = androidx.compose.ui.text.TextStyle(
-                                        fontSize = 13.sp,
-                                        lineHeight = 19.sp
+        Row(modifier = Modifier.fillMaxWidth()) {
+            AiAvatar()
+            Spacer(Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        buildString {
+                            msg.model?.let { append(it) }
+                            msg.mode?.let { m ->
+                                if (isNotEmpty()) append(" · ")
+                                append(m.displayName)
+                            }
+                            if (isEmpty()) append("Jarvis")
+                            if (msg.createdAt > 0) {
+                                append(" · ")
+                                append(TIME_FORMAT.format(Date(msg.createdAt)))
+                            }
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (msg.thinking.isNotBlank()) {
+                    Spacer(Modifier.size(6.dp))
+                    ThinkingCard(msg.thinking)
+                }
+                Spacer(Modifier.size(4.dp))
+                if (msg.content.isNotEmpty() || msg.toolCalls.isEmpty()) {
+                    Surface(
+                        shape = RoundedCornerShape(
+                            topStart = 4.dp,
+                            topEnd = 16.dp,
+                            bottomEnd = 16.dp,
+                            bottomStart = 16.dp
+                        ),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                        modifier = Modifier
+                            .widthIn(max = 480.dp)
+                            .combinedClickable(onClick = {}, onLongClick = onLongPress)
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                            if (msg.streaming && msg.content.isEmpty()) {
+                                ThinkingDots()
+                            } else {
+                                val blinkAlpha = if (msg.streaming) {
+                                    val transition = rememberInfiniteTransition(label = "cursor")
+                                    transition.animateFloat(
+                                        initialValue = 0.7f,
+                                        targetValue = 1f,
+                                        animationSpec = infiniteRepeatable(
+                                            tween(600),
+                                            RepeatMode.Reverse
+                                        ),
+                                        label = "cursorAlpha"
+                                    ).value
+                                } else 1f
+                                Box(modifier = Modifier.alpha(blinkAlpha)) {
+                                    Markdown(
+                                        com.betteraichat.core.chat.MarkdownNormalizer.normalize(
+                                            com.betteraichat.core.chat.MarkdownNormalizer.stripCodeBlocks(
+                                                msg.content
+                                            )
+                                        ),
+                                        modifier = Modifier.fillMaxWidth(),
+                                        typography = markdownTypography(
+                                            h1 = androidx.compose.ui.text.TextStyle(
+                                                fontSize = 18.sp,
+                                                lineHeight = 28.sp,
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            h2 = androidx.compose.ui.text.TextStyle(
+                                                fontSize = 16.sp,
+                                                lineHeight = 26.sp,
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            h3 = androidx.compose.ui.text.TextStyle(
+                                                fontSize = 15.sp,
+                                                lineHeight = 25.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            ),
+                                            h4 = androidx.compose.ui.text.TextStyle(
+                                                fontSize = 14.sp,
+                                                lineHeight = 24.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            ),
+                                            h5 = androidx.compose.ui.text.TextStyle(
+                                                fontSize = 13.sp,
+                                                lineHeight = 22.sp,
+                                                fontWeight = FontWeight.Medium
+                                            ),
+                                            h6 = androidx.compose.ui.text.TextStyle(
+                                                fontSize = 13.sp,
+                                                lineHeight = 22.sp,
+                                                fontWeight = FontWeight.Medium
+                                            ),
+                                            text = androidx.compose.ui.text.TextStyle(
+                                                fontSize = 14.sp,
+                                                lineHeight = 24.sp
+                                            ),
+                                            paragraph = androidx.compose.ui.text.TextStyle(
+                                                fontSize = 14.sp,
+                                                lineHeight = 24.sp
+                                            ),
+                                            bullet = androidx.compose.ui.text.TextStyle(
+                                                fontSize = 14.sp,
+                                                lineHeight = 24.sp
+                                            ),
+                                            ordered = androidx.compose.ui.text.TextStyle(
+                                                fontSize = 14.sp,
+                                                lineHeight = 24.sp
+                                            ),
+                                            list = androidx.compose.ui.text.TextStyle(
+                                                fontSize = 14.sp,
+                                                lineHeight = 24.sp
+                                            ),
+                                            quote = androidx.compose.ui.text.TextStyle(
+                                                fontSize = 13.sp,
+                                                lineHeight = 22.sp
+                                            ),
+                                            code = androidx.compose.ui.text.TextStyle(
+                                                fontSize = 12.sp,
+                                                lineHeight = 20.sp
+                                            ),
+                                            inlineCode = androidx.compose.ui.text.TextStyle(
+                                                fontSize = 13.sp,
+                                                lineHeight = 21.sp
+                                            )
+                                        ),
+                                        components = markdownComponents(
+                                            table = { model ->
+                                                MarkdownTable(model.content)
+                                            }
+                                        )
                                     )
-                                ),
-                                components = markdownComponents(
-                                    table = { model ->
-                                        MarkdownTable(model.content)
-                                    }
-                                )
+                                }
+                            }
+                        }
+                    }
+                }
+                // AI ரிப்ளை முடிஞ்ச உடனே கீழேயே டைரக்டா Speak / Copy பட்டன் காட்டுற இடம்
+                if (!msg.streaming && msg.content.isNotBlank()) {
+                    Row(
+                        modifier = Modifier.padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(
+                            onClick = { onSpeak(msg.content) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.height(30.dp)
+                        ) {
+                            Text(
+                                "🔊 " + stringResource(com.betteraichat.R.string.chat_speak),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        TextButton(
+                            onClick = copyAction,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.height(30.dp)
+                        ) {
+                            Text(
+                                stringResource(com.betteraichat.R.string.chat_copy),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+                msg.toolCalls.forEachIndexed { index, call ->
+                    Spacer(Modifier.size(6.dp))
+                    ToolCallCard(call, stepNumber = index + 1)
+                }
+                if (msg.streaming && msg.toolCalls.isNotEmpty()) {
+                    val done = msg.toolCalls.count {
+                        it.status == ToolCallStatus.DONE || it.status == ToolCallStatus.FAILED
+                    }
+                    val running = msg.toolCalls.count { it.status == ToolCallStatus.RUNNING }
+                    Spacer(Modifier.size(6.dp))
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+                    ) {
+                        Text(
+                            stringResource(
+                                com.betteraichat.R.string.tool_steps,
+                                done,
+                                msg.toolCalls.size,
+                                if (running > 0) " · " + stringResource(com.betteraichat.R.string.status_running) else ""
+                            ),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                val codeBlocks =
+                    com.betteraichat.core.chat.MarkdownNormalizer.extractCodeBlocks(msg.content)
+                if (codeBlocks.isNotEmpty() && !msg.streaming) {
+                    codeBlocks.forEach { code ->
+                        Spacer(Modifier.size(6.dp))
+                        HighlightedCodeCard(
+                            code = code,
+                            onCopy = {
+                                clipboard.setText(AnnotatedString(code))
+                                onCopied?.invoke()
+                            }
+                        )
+                    }
+                }
+                val links = com.betteraichat.core.chat.MarkdownNormalizer.extractLinks(msg.content)
+                if (links.isNotEmpty() && !msg.streaming) {
+                    Spacer(Modifier.size(4.dp))
+                    links.take(3).forEach { link ->
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            onClick = { onOpenLink(link) }
+                        ) {
+                            Text(
+                                stringResource(com.betteraichat.R.string.chat_open_link, link.take(40)),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 }
             }
-            }
-            msg.toolCalls.forEachIndexed { index, call ->
-                Spacer(Modifier.size(6.dp))
-                ToolCallCard(call, stepNumber = index + 1)
-            }
-            if (msg.streaming && msg.toolCalls.isNotEmpty()) {
-                val done = msg.toolCalls.count {
-                    it.status == ToolCallStatus.DONE || it.status == ToolCallStatus.FAILED
-                }
-                val running = msg.toolCalls.count { it.status == ToolCallStatus.RUNNING }
-                Spacer(Modifier.size(6.dp))
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-                ) {
-                    Text(
-                        stringResource(com.betteraichat.R.string.tool_steps, done, msg.toolCalls.size, if (running > 0) " · " + stringResource(com.betteraichat.R.string.status_running) else ""),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-            val codeBlocks = com.betteraichat.core.chat.MarkdownNormalizer.extractCodeBlocks(msg.content)
-            if (codeBlocks.isNotEmpty() && !msg.streaming) {
-                codeBlocks.forEach { code ->
-                    Spacer(Modifier.size(6.dp))
-                    HighlightedCodeCard(
-                        code = code,
-                        onCopy = {
-                            clipboard.setText(AnnotatedString(code))
-                            onCopied?.invoke()
-                        }
-                    )
-                }
-            }
-            val links = com.betteraichat.core.chat.MarkdownNormalizer.extractLinks(msg.content)
-            if (links.isNotEmpty() && !msg.streaming) {
-                Spacer(Modifier.size(4.dp))
-                links.take(3).forEach { link ->
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        onClick = { onOpenLink(link) }
-                    ) {
-                        Text(
-                            stringResource(com.betteraichat.R.string.chat_open_link, link.take(40)),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
         }
-    }
-    QuickActionBar(
-        visible = showActions,
-        alignment = Alignment.CenterStart,
-        onCopy = copyAction,
-        onSpeak = { showActions = false; onSpeak(msg.content) },
-        onStar = { showActions = false; onToggleStar(msg.id) },
-        onDelete = { showActions = false; showDeleteConfirm = true }
-    )
-    if (showDeleteConfirm) {
-        MessageActionsDialog(
-            content = msg.content,
-            starred = msg.starred,
+        QuickActionBar(
+            visible = showActions,
+            alignment = Alignment.CenterStart,
             onCopy = copyAction,
-            onSpeak = { onSpeak(msg.content) },
-            onStar = {
-                showDeleteConfirm = false
-                onToggleStar(msg.id)
-            },
-            onEdit = null,
-            onDelete = {
-                showDeleteConfirm = false
-                onDelete(msg.id)
-            },
-            onDismiss = { showDeleteConfirm = false }
+            onSpeak = { showActions = false; onSpeak(msg.content) },
+            onStar = { showActions = false; onToggleStar(msg.id) },
+            onDelete = { showActions = false; showDeleteConfirm = true }
         )
-    }
+        if (showDeleteConfirm) {
+            MessageActionsDialog(
+                content = msg.content,
+                starred = msg.starred,
+                onCopy = copyAction,
+                onSpeak = { onSpeak(msg.content) },
+                onStar = {
+                    showDeleteConfirm = false
+                    onToggleStar(msg.id)
+                },
+                onEdit = null,
+                onDelete = {
+                    showDeleteConfirm = false
+                    onDelete(msg.id)
+                },
+                onDismiss = { showDeleteConfirm = false }
+            )
+        }
     }
 }
 
@@ -382,13 +424,23 @@ private fun MessageActionsDialog(
         dismissButton = {
             Row {
                 TextButton(onClick = onSpeak) { Text(stringResource(com.betteraichat.R.string.chat_speak)) }
-                TextButton(onClick = onStar) { Text(stringResource(if (starred) com.betteraichat.R.string.chat_unstar else com.betteraichat.R.string.chat_star)) }
+                TextButton(onClick = onStar) {
+                    Text(
+                        stringResource(
+                            if (starred) com.betteraichat.R.string.chat_unstar
+                            else com.betteraichat.R.string.chat_star
+                        )
+                    )
+                }
                 if (onEdit != null) {
                     TextButton(onClick = onEdit) { Text(stringResource(com.betteraichat.R.string.chat_edit)) }
                 }
                 TextButton(onClick = onDismiss) { Text(stringResource(com.betteraichat.R.string.cancel)) }
                 TextButton(onClick = onDelete) {
-                    Text(stringResource(com.betteraichat.R.string.chat_delete), color = MaterialTheme.colorScheme.error)
+                    Text(
+                        stringResource(com.betteraichat.R.string.chat_delete),
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
             }
         }
@@ -416,7 +468,10 @@ private fun ThinkingCard(thinking: String) {
                 )
                 Spacer(Modifier.weight(1f))
                 Text(
-                    stringResource(if (expanded) com.betteraichat.R.string.chat_collapse else com.betteraichat.R.string.thinking_expand),
+                    stringResource(
+                        if (expanded) com.betteraichat.R.string.chat_collapse
+                        else com.betteraichat.R.string.thinking_expand
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -425,7 +480,7 @@ private fun ThinkingCard(thinking: String) {
                 Spacer(Modifier.size(6.dp))
                 Text(
                     thinking,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 22.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = FontFamily.Default,
                     maxLines = 200
@@ -446,7 +501,12 @@ private fun UserBubble(
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
         Column(horizontalAlignment = Alignment.End) {
             Surface(
-                shape = RoundedCornerShape(topStart = 16.dp, topEnd = 4.dp, bottomEnd = 16.dp, bottomStart = 16.dp),
+                shape = RoundedCornerShape(
+                    topStart = 16.dp,
+                    topEnd = 4.dp,
+                    bottomEnd = 16.dp,
+                    bottomStart = 16.dp
+                ),
                 color = MaterialTheme.colorScheme.primaryContainer,
                 modifier = Modifier
                     .widthIn(max = 480.dp)
@@ -458,8 +518,15 @@ private fun UserBubble(
                             if (att.isImage && att.dataBase64.isNotBlank()) {
                                 val bitmap = remember(att.dataBase64) {
                                     runCatching {
-                                        val bytes = android.util.Base64.decode(att.dataBase64, android.util.Base64.DEFAULT)
-                                        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                                        val bytes = android.util.Base64.decode(
+                                            att.dataBase64,
+                                            android.util.Base64.DEFAULT
+                                        )
+                                        android.graphics.BitmapFactory.decodeByteArray(
+                                            bytes,
+                                            0,
+                                            bytes.size
+                                        )
                                     }.getOrNull()
                                 }
                                 if (bitmap != null) {
@@ -478,7 +545,13 @@ private fun UserBubble(
                                 }
                             } else {
                                 Text(
-                                    if (att.isImage) stringResource(com.betteraichat.R.string.chat_image_att, att.name) else stringResource(com.betteraichat.R.string.chat_file_att, att.name),
+                                    if (att.isImage) stringResource(
+                                        com.betteraichat.R.string.chat_image_att,
+                                        att.name
+                                    ) else stringResource(
+                                        com.betteraichat.R.string.chat_file_att,
+                                        att.name
+                                    ),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                                     maxLines = 1,
@@ -490,7 +563,7 @@ private fun UserBubble(
                     }
                     Text(
                         msg.content,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp),
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
@@ -603,7 +676,10 @@ private fun ToolCallCard(call: ToolCall, stepNumber: Int = 0) {
                             onClick = { resultExpanded = true },
                             modifier = Modifier.padding(top = 2.dp)
                         ) {
-                            Text(stringResource(com.betteraichat.R.string.chat_expand_all, result.length), style = MaterialTheme.typography.labelSmall)
+                            Text(
+                                stringResource(com.betteraichat.R.string.chat_expand_all, result.length),
+                                style = MaterialTheme.typography.labelSmall
+                            )
                         }
                     }
                     if (resultExpanded) {
@@ -611,7 +687,10 @@ private fun ToolCallCard(call: ToolCall, stepNumber: Int = 0) {
                             onClick = { resultExpanded = false },
                             modifier = Modifier.padding(top = 2.dp)
                         ) {
-                            Text(stringResource(com.betteraichat.R.string.chat_collapse), style = MaterialTheme.typography.labelSmall)
+                            Text(
+                                stringResource(com.betteraichat.R.string.chat_collapse),
+                                style = MaterialTheme.typography.labelSmall
+                            )
                         }
                     }
                 }
@@ -648,7 +727,6 @@ private fun StatusBadge(status: ToolCallStatus) {
         )
     }
 }
-
 
 @Composable
 private fun HighlightedCodeCard(code: String, onCopy: () -> Unit) {
@@ -776,7 +854,10 @@ private fun MarkdownTable(md: String, modifier: Modifier = Modifier) {
                             .then(if (wide) Modifier.width(116.dp) else Modifier.weight(1f))
                             .padding(horizontal = 10.dp, vertical = 7.dp),
                         style = MaterialTheme.typography.bodySmall,
-                        textAlign = textAlign(data.alignments.getOrNull(ci) ?: com.betteraichat.core.chat.MarkdownNormalizer.TableAlign.START),
+                        textAlign = textAlign(
+                            data.alignments.getOrNull(ci)
+                                ?: com.betteraichat.core.chat.MarkdownNormalizer.TableAlign.START
+                        ),
                         color = cellColor,
                         maxLines = 20,
                         overflow = TextOverflow.Ellipsis
@@ -818,7 +899,11 @@ private fun ThinkingDots() {
             )
         }
         Spacer(Modifier.width(4.dp))
-        Text(stringResource(com.betteraichat.R.string.chat_thinking), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(com.betteraichat.R.string.chat_thinking),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -837,27 +922,40 @@ private fun QuickActionBar(
         exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(targetScale = 0.85f)
     ) {
         Box(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            shadowElevation = 3.dp,
-            modifier = Modifier.align(alignment)
-        ) {
-            Row(modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)) {
-                TextButton(onClick = onCopy, contentPadding = PaddingValues(horizontal = 6.dp)) {
-                    Text(stringResource(com.betteraichat.R.string.chat_copy), style = MaterialTheme.typography.labelMedium)
-                }
-                TextButton(onClick = onSpeak, contentPadding = PaddingValues(horizontal = 6.dp)) {
-                    Text(stringResource(com.betteraichat.R.string.chat_speak), style = MaterialTheme.typography.labelMedium)
-                }
-                TextButton(onClick = onStar, contentPadding = PaddingValues(horizontal = 6.dp)) {
-                    Text(stringResource(com.betteraichat.R.string.chat_star), style = MaterialTheme.typography.labelMedium)
-                }
-                TextButton(onClick = onDelete, contentPadding = PaddingValues(horizontal = 6.dp)) {
-                    Text(stringResource(com.betteraichat.R.string.chat_delete), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shadowElevation = 3.dp,
+                modifier = Modifier.align(alignment)
+            ) {
+                Row(modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)) {
+                    TextButton(onClick = onCopy, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                        Text(
+                            stringResource(com.betteraichat.R.string.chat_copy),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                    TextButton(onClick = onSpeak, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                        Text(
+                            stringResource(com.betteraichat.R.string.chat_speak),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                    TextButton(onClick = onStar, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                        Text(
+                            stringResource(com.betteraichat.R.string.chat_star),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                    TextButton(onClick = onDelete, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                        Text(
+                            stringResource(com.betteraichat.R.string.chat_delete),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
             }
-        }
         }
     }
 }
