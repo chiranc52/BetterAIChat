@@ -177,7 +177,7 @@ class WakeWordService : Service() {
             val read = audioRecord?.read(audioBuffer, 0, chunkSize) ?: 0
             if (read == chunkSize) {
                 for (i in 0 until chunkSize) {
-                    floatBuffer[i] = audioBuffer[i].toFloat() / 32768.0f
+                    floatBuffer[i] = audioBuffer[i].toFloat()
                 }
                 processAudioChunk(floatBuffer)
             }
