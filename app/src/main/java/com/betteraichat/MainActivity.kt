@@ -3,7 +3,6 @@ package com.betteraichat
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,36 +19,20 @@ class MainActivity : ComponentActivity() {
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { results ->
-        val micGranted = results[Manifest.permission.RECORD_AUDIO] == true ||
-            ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        if (micGranted) {
-            startWakeWordService()
-        }
+    ) { _ ->
+        // WakeWordService ஆஃப் பண்ணியாச்சு, வெறும் மைக் பர்மிஷன் மட்டும் போதும்.
     }
 
-    private fun checkAndStartWakeWord() {
-        val neededPermissions = mutableListOf<String>()
+    private fun ensureMicPermission() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            neededPermissions.add(Manifest.permission.RECORD_AUDIO)
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            neededPermissions.add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-
-        if (neededPermissions.isEmpty()) {
-            startWakeWordService()
-        } else {
-            permissionLauncher.launch(neededPermissions.toTypedArray())
+            permissionLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
         }
     }
 
-    private fun startWakeWordService() {
+    private fun stopWakeWordService() {
         val serviceIntent = Intent(this, WakeWordService::class.java)
         runCatching {
-            ContextCompat.startForegroundService(this, serviceIntent)
+            stopService(serviceIntent)
         }
     }
 
@@ -95,7 +78,17 @@ class MainActivity : ComponentActivity() {
         applyLanguage()
         enableEdgeToEdge()
         Shizuku.addRequestPermissionResultListener(shizukuListener)
-        checkAndStartWakeWord()
+
+        // பேக்ரவுண்ட் WakeWordService-ஐ நிரந்தரமா நிறுத்திருவோம் (0% battery drain)
+        stopWakeWordService()
+        ensureMicPermission()
+
+        // Side button double-press / App icon வழியா ஓபன் பண்ணும்போது auto-listen ஆக:
+        val container = (application as BetterAIChatApp).container
+        if (intent?.action == Intent.ACTION_MAIN) {
+            container.shareNavTick.value = container.shareNavTick.value + 1
+        }
+
         handleShareIntent(intent)
         setContent {
             BetterAIChatTheme {
@@ -106,7 +99,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        stopWakeWordService()
         handleShareIntent(intent)
+        if (intent.action == Intent.ACTION_MAIN) {
+            val container = (application as BetterAIChatApp).container
+            container.shareNavTick.value = container.shareNavTick.value + 1
+        }
     }
 
     private fun handleShareIntent(intent: Intent?) {
